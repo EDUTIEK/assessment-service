@@ -26,4 +26,5 @@ interface Repositories
     public function notificationSettings(): NotificationSettingsRepo;
     public function notificationUser(): NotificationUserRepo;
     public function notificationQueue(): NotificationQueueRepo;
+    public function writingTask(): WritingTaskRepo;
 }

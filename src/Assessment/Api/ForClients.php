@@ -31,7 +31,7 @@ use Edutiek\AssessmentService\Assessment\WorkingTime\FullService as WorkingTimeS
 use Edutiek\AssessmentService\Assessment\WorkingTime\IndividualWorkingTime;
 use Edutiek\AssessmentService\Assessment\Writer\FullService as WriterFullService;
 use Edutiek\AssessmentService\Assessment\WriterClient\ReadService as WriterClientService;
-use Edutiek\AssessmentService\Assessment\WritingTask\ReadService as WritingTaskReadService;
+use Edutiek\AssessmentService\Assessment\WritingTask\FullService as WritingTaskFullService;
 use Edutiek\AssessmentService\System\Language\ReadService as LanguageService;
 use Edutiek\AssessmentService\Assessment\PersonalDataExport;
 
@@ -162,7 +162,7 @@ readonly class ForClients
         return $this->internal->disabledGroup($this->ass_id);
     }
 
-    public function writingTask(): WritingTaskReadService
+    public function writingTask(): WritingTaskFullService
     {
         return $this->internal->writingTask($this->ass_id, $this->user_id);
     }

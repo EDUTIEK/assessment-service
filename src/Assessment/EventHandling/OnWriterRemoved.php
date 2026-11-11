@@ -35,7 +35,7 @@ readonly class OnWriterRemoved implements Handler
         ) {
             $this->repos->alert()->delete($alert->getId());
         }
-
+        $this->repos->writingTask()->deleteByWriterId($event->getWriterId());
         $this->repos->writerClient()->deleteByWriterId($event->getWriterId());
     }
 }

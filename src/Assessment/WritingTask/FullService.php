@@ -6,15 +6,15 @@ namespace Edutiek\AssessmentService\Assessment\WritingTask;
 
 use Edutiek\AssessmentService\Assessment\Data\WritingTask;
 
-interface ReadService
+interface FullService
 {
     /**
      * @return WritingTask[]
      */
-    public function all(): array;
+    public function getAll(): array;
 
     /**
      * @return WritingTask[]
      */
-    public function allByWriterIds(array $writer_ids): array;
+    public function getByWriterIds(array $writer_ids): array;
 }

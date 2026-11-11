@@ -12,7 +12,7 @@ use Edutiek\AssessmentService\Assessment\PdfCreation\FullService as PdfService;
 use Edutiek\AssessmentService\Assessment\PdfCreation\PdfPurpose;
 use Edutiek\AssessmentService\Assessment\TaskInterfaces\TaskManager;
 use Edutiek\AssessmentService\Assessment\Writer\FullService as WriterService;
-use Edutiek\AssessmentService\Assessment\WritingTask\ReadService as WritingTasks;
+use Edutiek\AssessmentService\Assessment\WritingTask\FullService as WritingTasks;
 use Edutiek\AssessmentService\Assessment\CorrectionSettings\ReadService as CorrectionSettings;
 use Edutiek\AssessmentService\System\Config\ReadService as Config;
 use Edutiek\AssessmentService\System\File\Storage as FileStorage;
@@ -67,7 +67,7 @@ class DocumentationExport
         $users = $this->users->getUsersByIds($user_ids);
 
         $writings_by_ids = [];
-        foreach ($this->writing_tasks->all() as $writing) {
+        foreach ($this->writing_tasks->getAll() as $writing) {
             $writings_by_ids[$writing->getWriterId()][$writing->getTaskId()] = $writing;
         }
 
