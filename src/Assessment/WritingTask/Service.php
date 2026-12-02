@@ -228,4 +228,33 @@ class Service implements FullService
 
         return $id;
     }
+
+    /**
+     * @return WritingTaskFilesJob[]
+     */
+    public function getReadyForCronJobs(): array
+    {
+        /** @var Writer[] $writers */
+        $writers = [];
+
+        foreach ($this->repos->writer()->allByAssId($this->ass_id) as $writer) {
+            if ($writer->isCorrectionFinalized() || $writer->isAuthorized()) {
+                $writers[$writer->getId()] = $writer;
+            }
+        }
+
+        if (empty($writers)) {
+            return [];
+        }
+
+        $jobs =  array_map(
+            fn (WritingTask $writing_task) => new WritingTaskFilesJob($writers[$writing_task->getWriterId()], $writing_task),
+            $this->getByWriterIds(array_map(fn (Writer $writer) => $writer->getId(), $writers))
+        );
+
+        return array_filter(
+            $jobs,
+            fn (WritingTaskFilesJob $job) => $job->needsCorrectionFile() || $job->needsWritingFile()
+        );
+    }
 }

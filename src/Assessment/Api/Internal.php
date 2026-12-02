@@ -57,6 +57,8 @@ use Edutiek\AssessmentService\Assessment\FileUsage\FileCleanupHandler;
 use Edutiek\AssessmentService\Assessment\Apps\AppStart;
 use Edutiek\AssessmentService\System\Config\Frontend;
 use Edutiek\AssessmentService\Assessment\PersonalDataExport;
+use Edutiek\AssessmentService\Assessment\WritingTask\PrepareWritingTaskFilesHandler;
+
 class Internal implements ComponentApi, ComponentApiFactory
 {
     private array $instances = [];
@@ -613,6 +615,16 @@ class Internal implements ComponentApi, ComponentApiFactory
             $ass_id,
             $this->dependencies->taskApi()->taskManager($ass_id, $user_id),
             $this->dependencies->systemApi()->fileStorage(),
+            $this->dependencies->repositories()
+        );
+    }
+
+    public function prepareWritingTaskFilesHandler(int $user_id, int $max_sub_jobs): PrepareWritingTaskFilesHandler
+    {
+        return $this->instances[PrepareWritingTaskFilesHandler::class][$user_id][$max_sub_jobs] = new PrepareWritingTaskFilesHandler(
+            $user_id,
+            $max_sub_jobs,
+            $this,
             $this->dependencies->repositories()
         );
     }

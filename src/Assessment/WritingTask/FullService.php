@@ -15,6 +15,11 @@ interface FullService
     public function getAll(): array;
 
     /**
+     * Returns WritingsTasks whos files could be prepared
+     * @return WritingTaskFilesJob[]
+     */
+    public function getReadyForCronJobs(): array;
+    /**
      * @var int[] $writer_ids
      * @return WritingTask[]
      */

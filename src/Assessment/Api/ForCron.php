@@ -21,4 +21,9 @@ readonly class ForCron
     {
         return $this->internal->fileCleanupHandler($this->user_id);
     }
+
+    public function prepareWritingTaskFilesHandler(int $max_sub_jobs): CronHandler
+    {
+        return $this->internal->prepareWritingTaskFilesHandler($this->user_id, $max_sub_jobs);
+    }
 }
