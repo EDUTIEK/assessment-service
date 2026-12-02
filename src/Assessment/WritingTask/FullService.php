@@ -39,7 +39,7 @@ interface FullService
     public function removeWritingFilesByWriterId(int $writer_id): void;
     /** @var WritingTask[] $writing_tasks */
     public function removeCorrectionFilesByWriterId(int $writer_id): void;
-    public function addWritingFile(WritingTask $task, string $file): void;
-    public function addCorrectionFile(WritingTask $task, string $file): void;
+    public function addWritingFile(WritingTask $task, string $file, ?string $pdf_settings_version): void;
+    public function addCorrectionFile(WritingTask $task, string $file, ?string $pdf_settings_version): void;
 
 }

@@ -186,10 +186,16 @@ class Service implements FullService
         }
     }
 
-    /** @inheritDoc */
-    public function addWritingFile(WritingTask $task, string $file): void
+    public function addWritingFile(WritingTask $task, string $file, ?string $pdf_settings_version): void
     {
         if ($file === $task->getWritingFile()) {
+            return;
+        }
+
+        $recent_pdf_settings_version = $this->repos->pdfSettings()->oneSettingsVersion($this->ass_id);
+
+        //The pdf settings have changed. Do not save obsolete files.
+        if ($recent_pdf_settings_version !== $pdf_settings_version) {
             return;
         }
 
@@ -201,10 +207,16 @@ class Service implements FullService
         $this->repos->writingTask()->save($task);
     }
 
-    /** @inheritDoc */
-    public function addCorrectionFile(WritingTask $task, string $file): void
+    public function addCorrectionFile(WritingTask $task, string $file, ?string $pdf_settings_version): void
     {
         if ($file === $task->getCorrectionFile()) {
+            return;
+        }
+
+        $recent_pdf_settings_version = $this->repos->pdfSettings()->oneSettingsVersion($this->ass_id);
+
+        //The pdf settings have changed. Do not save obsolete files.
+        if ($recent_pdf_settings_version !== $pdf_settings_version) {
             return;
         }
 

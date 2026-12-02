@@ -33,6 +33,13 @@ abstract class PdfSettings implements AssessmentEntity
     abstract public function getFeedbackMode(): PdfFeedbackMode;
     abstract public function setFeedbackMode(PdfFeedbackMode $mode): self;
 
+    abstract public function getSettingsVersion(): string;
+    abstract public function setSettingsVersion(string $version): self;
+    public function riseSettingsVersion(): void
+    {
+        $this->setSettingsVersion((new \DateTimeImmutable('now'))->format(\DateTimeInterface::ATOM));
+    }
+
     /**
      * Get the options for the pdf creator
      * todo: ajust based on the format

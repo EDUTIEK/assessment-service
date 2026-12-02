@@ -29,6 +29,7 @@ readonly class Service implements FullService
     public function save(PdfSettings $settings) : void
     {
         $this->checkScope($settings);
+        $settings->riseSettingsVersion();
         $this->repos->pdfSettings()->save($settings);
         $this->writing_task->removeAllCorrectionFiles();
         $this->writing_task->removeAllWritingFiles();

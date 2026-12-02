@@ -24,9 +24,12 @@ use Edutiek\AssessmentService\System\PdfProcessing\FullService as PdfProcessingS
 use Edutiek\AssessmentService\System\User\ReadService as UserService;
 use ZipArchive;
 use Edutiek\AssessmentService\Assessment\WritingTask\FullService as WritingTaskService;
+use Edutiek\AssessmentService\Assessment\PdfSettings\FullService as PdfSettingsService;
 
 class Service implements FullService
 {
+    private PdfSettings $pdf_settings;
+
     public function __construct(
         private int $ass_id,
         private int $context_id,
@@ -34,7 +37,7 @@ class Service implements FullService
         private ComponentApiFactory $apis,
         private WriterService $writers,
         private Repositories $repos,
-        private PdfSettings $pdf_settings,
+        private PdfSettingsService $pdf_settings_service,
         private PdfProcessingService $processor,
         private ConfigService $config,
         private FileStorage $storage,
@@ -46,6 +49,7 @@ class Service implements FullService
         private CorrectionReport $correction_report,
         private FileNameBuilder $filenames,
     ) {
+        $this->pdf_settings = $this->pdf_settings_service->get();
     }
 
     public function newConfig(): PdfConfig
@@ -112,6 +116,10 @@ class Service implements FullService
                 ->setIsActive($part->getIsActive())
                 ->setPosition($part->getPosition()));
         }
+
+        $this->pdf_settings->riseSettingsVersion();
+        $this->repos->pdfSettings()->save($this->pdf_settings);
+
         match($purpose){
             PdfPurpose::CORRECTION => $this->writing_task_service->removeAllCorrectionFiles(),
             PdfPurpose::WRITING => $this->writing_task_service->removeAllWritingFiles()
@@ -132,7 +140,7 @@ class Service implements FullService
             );
 
             if (!$anonymous) {
-                $this->writing_task_service->addWritingFile($writing_task, $file_id);
+                $this->writing_task_service->addWritingFile($writing_task, $file_id, $this->pdf_settings->getSettingsVersion());
             }
         }
 
@@ -163,7 +171,7 @@ class Service implements FullService
             );
 
             if (!$anonymous_writer && !$anonymous_corrector) {
-                $this->writing_task_service->addCorrectionFile($writing_task, $file_id);
+                $this->writing_task_service->addCorrectionFile($writing_task, $file_id, $this->pdf_settings->getSettingsVersion());
             }
         }
 
@@ -313,10 +321,11 @@ class Service implements FullService
             }
 
             if ($can_have_prepared_file && $pdf_id !== $prepared_file) {
+                $pdf_settings_version = $this->pdf_settings->getSettingsVersion();
                 switch ($purpose) {
-                    case PdfPurpose::WRITING: $this->writing_task_service->addWritingFile($writing, $pdf_id);
+                    case PdfPurpose::WRITING: $this->writing_task_service->addWritingFile($writing, $pdf_id, $pdf_settings_version);
                         break;
-                    case PdfPurpose::CORRECTION: $this->writing_task_service->addCorrectionFile($writing, $pdf_id);
+                    case PdfPurpose::CORRECTION: $this->writing_task_service->addCorrectionFile($writing, $pdf_id, $pdf_settings_version);
                         break;
                 }
             }
