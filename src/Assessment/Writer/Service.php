@@ -24,6 +24,7 @@ use Edutiek\AssessmentService\System\EventHandling\Dispatcher;
 use Edutiek\AssessmentService\System\EventHandling\Events\WriterAdded;
 use Edutiek\AssessmentService\System\EventHandling\Events\WriterRemoved;
 use Edutiek\AssessmentService\System\EventHandling\Events\WritingAuthorizationRemoved;
+use Edutiek\AssessmentService\System\EventHandling\Events\CorrectionStatusChanged;
 
 readonly class Service implements ReadService, FullService
 {
@@ -227,6 +228,7 @@ readonly class Service implements ReadService, FullService
         if ($status === CorrectionStatus::STITCH && $old_status !== CorrectionStatus::STITCH) {
             $this->notification_service->createFor(NotificationType::ADMIN_STITCH_NEEDED, $writer);
         }
+        $this->events->dispatchEvent(new CorrectionStatusChanged($writer->getId(), $old_status, $status));
     }
 
     public function changeWorkingTime(

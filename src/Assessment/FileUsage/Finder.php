@@ -17,7 +17,8 @@ readonly class Finder implements FileUsageFinder
     public function usedIds(): array
     {
         return array_merge(
-            $this->repos->exportFile()->allFileIds()
+            $this->repos->exportFile()->allFileIds(),
+            $this->repos->writingTask()->allFileIds()
         );
     }
 }

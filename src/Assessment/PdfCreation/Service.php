@@ -23,6 +23,7 @@ use Edutiek\AssessmentService\System\PdfCreator\Options;
 use Edutiek\AssessmentService\System\PdfProcessing\FullService as PdfProcessingService;
 use Edutiek\AssessmentService\System\User\ReadService as UserService;
 use ZipArchive;
+use Edutiek\AssessmentService\Assessment\WritingTask\FullService as WritingTaskService;
 
 class Service implements FullService
 {
@@ -41,6 +42,7 @@ class Service implements FullService
         private UserService $users,
         private TasksReadService $tasks,
         private PropetiesReadService $properties,
+        private WritingTaskService $writing_task_service,
         private CorrectionReport $correction_report,
         private FileNameBuilder $filenames,
     ) {
@@ -110,17 +112,31 @@ class Service implements FullService
                 ->setIsActive($part->getIsActive())
                 ->setPosition($part->getPosition()));
         }
+        match($purpose){
+            PdfPurpose::CORRECTION => $this->writing_task_service->removeAllCorrectionFiles(),
+            PdfPurpose::WRITING => $this->writing_task_service->removeAllWritingFiles()
+        };
     }
 
-    public function createWritingPdf(int $task_id, int $writer_id, bool $anonymous = false): string
+    public function createWritingPdf(WritingTask $writing_task, bool $anonymous = false): string
     {
-        return $this->createPdfFile(
-            PdfPurpose::WRITING,
-            $task_id,
-            $writer_id,
-            $anonymous,
-            true
-        );
+        if (!$anonymous && $this->storage->hasFile($writing_task->getWritingFile())) {
+            $file_id = $writing_task->getWritingFile();
+        } else {
+            $file_id = $this->createPdfFile(
+                PdfPurpose::WRITING,
+                $writing_task->getTaskId(),
+                $writing_task->getWriterId(),
+                $anonymous,
+                true
+            );
+
+            if (!$anonymous) {
+                $this->writing_task_service->addWritingFile($writing_task, $file_id);
+            }
+        }
+
+        return $file_id;
     }
 
     public function createWritingZip(array $writings, bool $anonymous = false): string
@@ -133,15 +149,25 @@ class Service implements FullService
         );
     }
 
-    public function createCorrectionPdf(int $task_id, int $writer_id, bool $anonymous_writer, bool $anonymous_corrector): string
+    public function createCorrectionPdf(WritingTask $writing_task, bool $anonymous_writer, bool $anonymous_corrector): string
     {
-        return $this->createPdfFile(
-            PdfPurpose::CORRECTION,
-            $task_id,
-            $writer_id,
-            $anonymous_writer,
-            $anonymous_corrector
-        );
+        if (!$anonymous_writer && !$anonymous_corrector && $this->storage->hasFile($writing_task->getCorrectionFile())) {
+            $file_id = $writing_task->getCorrectionFile();
+        } else {
+            $file_id = $this->createPdfFile(
+                PdfPurpose::CORRECTION,
+                $writing_task->getTaskId(),
+                $writing_task->getWriterId(),
+                $anonymous_writer,
+                $anonymous_corrector
+            );
+
+            if (!$anonymous_writer && !$anonymous_corrector) {
+                $this->writing_task_service->addCorrectionFile($writing_task, $file_id);
+            }
+        }
+
+        return $file_id;
     }
 
     public function createCorrectionZip(array $writings, bool $anonymous_writer, bool $anonymous_corrector): string
@@ -241,6 +267,9 @@ class Service implements FullService
         }
     }
 
+    /**
+     * @param WritingTask[]      $writings
+     */
     private function createZipFile(PdfPurpose $purpose, array $writings, bool $anonymous_writer, bool $anonymous_corrector): string
     {
         $tasks = [];
@@ -249,18 +278,17 @@ class Service implements FullService
         }
         $multi_tasks = count($tasks) > 1;
 
-        $ids = [];
-        foreach ($writings as $writing) {
-            $ids[$writing->getWriterId()][$writing->getTaskId()] = $writing->getTaskId();
-        }
-
         $zipfile = $this->config->getSetup()->getAbsoluteTempPath()
             . uniqid('', true) . '.zip';
         $zip = new ZipArchive();
         $zip->open($zipfile, ZipArchive::CREATE);
 
+        $writer_ids = array_unique(array_map(fn (WritingTask $wt) => $wt->getWriterId(), $writings));
+
         $temp_files = [];
-        foreach ($ids as $writer_id => $task_ids) {
+        foreach ($writings as $writing) {
+            $writer_id = $writing->getWriterId();
+            $task_id = $writing->getTaskId();
             $writer = $this->writers->oneByWriterId($writer_id);
             $user = $this->users->getUser($writer?->getUserId());
             $writer_dir = $user->getListname(true);
@@ -268,22 +296,43 @@ class Service implements FullService
                 $zip->addEmptyDir($writer_dir, ZipArchive::FL_ENC_UTF_8);
             }
 
-            foreach ($task_ids as $task_id) {
+            $can_have_prepared_file = !$anonymous_corrector && !$anonymous_writer;
+            $prepared_file = match($purpose) {
+                PdfPurpose::CORRECTION => $writing->getCorrectionFile(),
+                PdfPurpose::WRITING => $writing->getWritingFile(),
+            };
+
+            if($can_have_prepared_file && $this->storage->hasFile($prepared_file)) {
+                $pdf_id = $prepared_file;
+            } else {
                 $pdf_id = $this->createPdfFile($purpose, $task_id, $writer_id, $anonymous_writer, $anonymous_corrector);
+            }
 
-                if ($purpose == PdfPurpose::WRITING) {
-                    $filename = $this->filenames->build(ExportType::WRITING, '.pdf', $task_id, $writer_id);
-                } else {
-                    $filename = $this->filenames->build(ExportType::CORRECTION, '.pdf', $task_id, $writer_id);
-                }
-
-                $zip->addFile(
-                    $this->storage->getReadablePath($pdf_id),
-                    $multi_tasks ? $writer_dir . '/' . $filename : $filename,
-                    0,0,ZipArchive::FL_ENC_UTF_8
-                );
+            if(!$can_have_prepared_file) {
                 $temp_files[] = $pdf_id;
             }
+
+            if ($can_have_prepared_file && $pdf_id !== $prepared_file) {
+                switch ($purpose) {
+                    case PdfPurpose::WRITING: $this->writing_task_service->addWritingFile($writing, $pdf_id);
+                        break;
+                    case PdfPurpose::CORRECTION: $this->writing_task_service->addCorrectionFile($writing, $pdf_id);
+                        break;
+                }
+            }
+
+            $filename = match($purpose) {
+                PdfPurpose::CORRECTION => $this->filenames->build(ExportType::CORRECTION, '.pdf', $task_id, $writer_id),
+                PdfPurpose::WRITING => $this->filenames->build(ExportType::WRITING, '.pdf', $task_id, $writer_id),
+            };
+
+            $zip->addFile(
+                $this->storage->getReadablePath($pdf_id),
+                $multi_tasks ? $writer_dir . '/' . $filename : $filename,
+                0,
+                0,
+                ZipArchive::FL_ENC_UTF_8
+            );
         }
         $zip->close();
         foreach ($temp_files as $id) {

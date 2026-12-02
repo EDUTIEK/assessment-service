@@ -66,11 +66,6 @@ class DocumentationExport
         }
         $users = $this->users->getUsersByIds($user_ids);
 
-        $writings_by_ids = [];
-        foreach ($this->writing_tasks->getAll() as $writing) {
-            $writings_by_ids[$writing->getWriterId()][$writing->getTaskId()] = $writing;
-        }
-
         $hashes = [];
         $hash_algo = $this->config->getConfig()->getHashAlgo();
 
@@ -79,52 +74,48 @@ class DocumentationExport
         $zip = new ZipArchive();
         $zip->open($zipfile, ZipArchive::CREATE);
 
-        $temp_files = [];
-        foreach ($writings_by_ids as $writer_id => $writings) {
-            $writer = $writers[$writer_id];
+        $files = [];
+        foreach ($this->writing_tasks->getAll() as $writing) {
+            $writer = $writers[$writing->getWriterId()];
             $user = $users[$writer?->getUserId()] ?? null;
             $writer_dir = $this->filenames->sanitize($user?->getListname(true) ?? $writer->getPseudonym());
             $zip->addEmptyDir($writer_dir, ZipArchive::FL_ENC_UTF_8);
 
-            foreach ($writings as $task_id => $writing) {
-                $temp_files[] = $writing_pdf = $this->pdf->createWritingPdf($task_id, $writer_id, false);
-                $source = $this->storage->getReadablePath($writing_pdf);
-                $dest = $writer_dir . '/' . $this->filenames->build(ExportType::WRITING, '.pdf', $task_id, $writer_id);
-                $zip->addFile($source, $dest, 0,0, ZipArchive::FL_ENC_UTF_8);
-                $hashes[$dest] = hash($hash_algo, file_get_contents($source));
+            $files[] = $writing_pdf = $this->pdf->createWritingPdf($writing, false);
+            $source = $this->storage->getReadablePath($writing_pdf);
+            $dest = $writer_dir . '/' . $this->filenames->build(ExportType::WRITING, '.pdf', $writing->getTaskId(), $writing->getWriterId());
+            $zip->addFile($source, $dest, 0,0, ZipArchive::FL_ENC_UTF_8);
+            $hashes[$dest] = hash($hash_algo, file_get_contents($source));
 
-                $temp_files[] = $correction_pdf = $this->pdf->createCorrectionPdf($task_id, $writer_id, false, false);
-                $source = $this->storage->getReadablePath($correction_pdf);
-                $dest = $writer_dir . '/' . $this->filenames->build(ExportType::CORRECTION, '.pdf', $task_id, $writer_id);
-                $zip->addFile($source, $dest, 0,0, ZipArchive::FL_ENC_UTF_8);
-                $hashes[$dest] = hash($hash_algo, file_get_contents($source));
-            }
+            $files[] = $correction_pdf = $this->pdf->createCorrectionPdf($writing, false, false);
+            $source = $this->storage->getReadablePath($correction_pdf);
+            $dest = $writer_dir . '/' . $this->filenames->build(ExportType::CORRECTION, '.pdf', $writing->getTaskId(), $writing->getWriterId());
+            $zip->addFile($source, $dest, 0,0, ZipArchive::FL_ENC_UTF_8);
+            $hashes[$dest] = hash($hash_algo, file_get_contents($source));
+
         }
 
         if ($this->correction_settings->get()->getReportsEnabled()) {
-            $temp_files[] = $report = $this->pdf->createCorrectionReport();
+            $files[] = $report = $this->pdf->createCorrectionReport();
             $source = $this->storage->getReadablePath($report);
             $dest = $this->filenames->build(ExportType::REPORTS, '.pdf');
             $zip->addFile($source, $dest, 0,0, ZipArchive::FL_ENC_UTF_8);
             $hashes[$dest] = hash($hash_algo, file_get_contents($source));
         }
 
-        $temp_files[] = $results = $this->results_export->create();
+        $files[] = $results = $this->results_export->create();
         $source = $this->storage->getReadablePath($results);
         $dest = $this->filenames->build(ExportType::RESULTS, '.csv');
         $zip->addFile($source, $dest, 0,0, ZipArchive::FL_ENC_UTF_8);
         $hashes[$dest] = hash($hash_algo, file_get_contents($source));
 
-        $temp_files[] = $log = $this->log->export(SpreadsheetExportType::CSV);
+        $files[] = $log = $this->log->export(SpreadsheetExportType::CSV);
         $source = $this->storage->getReadablePath($log);
         $dest = $this->filenames->build(ExportType::LOG, '.csv');
         $zip->addFile($source, $dest, 0,0, ZipArchive::FL_ENC_UTF_8);
         $hashes[$dest] = hash($hash_algo, file_get_contents($source));
 
         $zip->close();
-        foreach ($temp_files as $id) {
-            $this->storage->deleteFile($id);
-        }
 
         $fp = fopen($zipfile, 'r');
         $zip_name = $this->filenames->build(ExportType::DOCUMENTATION, '.zip');

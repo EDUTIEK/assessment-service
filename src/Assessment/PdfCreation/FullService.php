@@ -44,7 +44,7 @@ interface FullService
      * Create the PDF of a writer submission
      * It may consist of text written in the web app and/or an uploaded pdf file
      */
-    public function createWritingPdf(int $task_id, int $writer_id, bool $anonymous = false): string;
+    public function createWritingPdf(WritingTask $writing_task, bool $anonymous = false): string;
 
     /**
      * Create a ZIP file with writing PDFs
@@ -57,7 +57,7 @@ interface FullService
      * Create the PDF of a correction
      * It consists of parts that can be sorted and activated
      */
-    public function createCorrectionPdf(int $task_id, int $writer_id, bool $anonymous_writer, bool $anonymous_corrector): string;
+    public function createCorrectionPdf(WritingTask $writing_task, bool $anonymous_writer, bool $anonymous_corrector): string;
 
     /**
      * Create a ZIP file with correction PDFs

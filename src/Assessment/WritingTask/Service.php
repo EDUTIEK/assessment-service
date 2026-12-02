@@ -8,6 +8,9 @@ use Edutiek\AssessmentService\Assessment\Data\WritingTask;
 use Edutiek\AssessmentService\Assessment\Writer\ReadService as WriterService;
 use Edutiek\AssessmentService\Assessment\TaskInterfaces\TaskManager;
 use Edutiek\AssessmentService\Assessment\Data\Repositories;
+use Edutiek\AssessmentService\System\File\Storage;
+use ILIAS\Plugin\LongEssayAssessment\Assessment\Data\Writer;
+use Edutiek\AssessmentService\Assessment\Data\WriterTaskKey;
 
 class Service implements FullService
 {
@@ -17,7 +20,7 @@ class Service implements FullService
     public function __construct(
         private readonly int $ass_id,
         private readonly TaskManager $tasks,
-        private readonly WriterService $writers,
+        private readonly Storage $storage,
         private Repositories $repos
     ) {
     }
@@ -27,9 +30,10 @@ class Service implements FullService
         return $this->getByWriterIds($this->writerIds());
     }
 
+
     public function getByWriterIds(array|int $writer_ids): array
     {
-        if(!is_array($writer_ids)) {
+        if (!is_array($writer_ids)) {
             $writer_ids = [$writer_ids];
         }
 
@@ -56,13 +60,172 @@ class Service implements FullService
         return $writing_tasks;
     }
 
+    /**
+     * @ineritDoc
+     */
+    public function getByKeys(array $keys): array
+    {
+        $writer_ids = [];
+        $writer_task_keys = [];
+        foreach ($keys as $key) {
+            $writer_id = $key->getWriterId();
+            $writer_ids[] = $writer_id;
+            $writer_task_keys[$writer_id . ':' . $key->getTaskId()] = true;
+        }
+
+        return array_filter(
+            $this->getByWriterIds($writer_ids),
+            fn (WritingTask $task) => isset($writer_task_keys[$task->getWriterId() . ':' . $task->getTaskId()])
+        );
+    }
+
     private function writerIds(): array
     {
-        return $this->writer_ids ?? $this->writers->allIds();
+        return $this->writer_ids ?? $this->repos->writer()->idsByAssId($this->ass_id);
     }
 
     private function taskIds(): array
     {
         return $this->task_ids ?? $this->tasks->allIds();
+    }
+
+    /** @inheritDoc */
+    public function removeWritingTasksByWriterId(int $writer_id): void
+    {
+        $writing_tasks = $this->repos->writingTask()->allByWriterIdsAndAssId([$writer_id], $this->ass_id);
+
+        $this->removeWritingFiles($writing_tasks);
+        $this->removeCorrectionFiles($writing_tasks);
+
+        $this->repos->writingTask()->deleteByWriterId($writer_id);
+    }
+
+    /** @inheritDoc */
+    public function removeAllWritingTasks(): void
+    {
+        $writing_tasks = $this->repos->writingTask()->allByWriterIdsAndAssId($this->writerIds(), $this->ass_id);
+
+        $this->removeWritingFiles($writing_tasks);
+        $this->removeCorrectionFiles($writing_tasks);
+
+        $this->repos->writingTask()->deleteByAssId($this->ass_id);
+    }
+
+    public function removeAllCorrectionFiles(): void
+    {
+        $writing_tasks = $this->repos->writingTask()->allByWriterIdsAndAssId($this->writerIds(), $this->ass_id);
+        $this->removeCorrectionFiles($writing_tasks);
+    }
+
+    public function removeAllWritingFiles(): void
+    {
+        $writing_tasks = $this->repos->writingTask()->allByWriterIdsAndAssId($this->writerIds(), $this->ass_id);
+        $this->removeWritingFiles($writing_tasks);
+    }
+
+    public function removeWritingFilesByWriterId(int $writer_id): void
+    {
+        $writing_tasks = $this->repos->writingTask()->allByWriterIdsAndAssId([$writer_id], $this->ass_id);
+        $this->removeWritingFiles($writing_tasks);
+    }
+
+    public function removeCorrectionFilesByWriterId(int $writer_id): void
+    {
+        $writing_tasks = $this->repos->writingTask()->allByWriterIdsAndAssId([$writer_id], $this->ass_id);
+        $this->removeCorrectionFiles($writing_tasks);
+    }
+
+    public function removeAllFiles(): void
+    {
+        if ($this->ass_id === 0) {
+            $writing_files = $this->repos->writingTask()->all();
+        } else {
+            $writing_tasks = $this->repos->writingTask()->allByWriterIdsAndAssId($this->writerIds(), $this->ass_id);
+        }
+
+        $this->removeFiles($writing_files);
+    }
+
+    /** @var WritingTask[] $writing_tasks */
+    private function removeWritingFiles(array $writing_tasks): void
+    {
+        foreach ($writing_tasks as $writing_task) {
+            if (!empty($writing_task->getWritingFile())) {
+                $this->storage->deleteFile($writing_task->getWritingFile());
+                $writing_task->setWritingFile(null);
+                $this->repos->writingTask()->save($writing_task);
+            }
+        }
+    }
+
+    /** @var WritingTask[] $writing_tasks */
+    private function removeCorrectionFiles(array $writing_tasks): void
+    {
+        foreach ($writing_tasks as $writing_task) {
+            if (!empty($writing_task->getCorrectionFile())) {
+                $this->storage->deleteFile($writing_task->getCorrectionFile());
+                $writing_task->setCorrectionFile(null);
+                $this->repos->writingTask()->save($writing_task);
+            }
+        }
+    }
+
+    /** @var WritingTask[] $writing_tasks */
+    private function removeFiles(array $writing_tasks): void
+    {
+        foreach ($writing_tasks as $writing_task) {
+            if (!empty($writing_task->getCorrectionFile())) {
+                $this->storage->deleteFile($writing_task->getCorrectionFile());
+                $writing_task->setCorrectionFile(null);
+            }
+            if (!empty($writing_task->getWritingFile())) {
+                $this->storage->deleteFile($writing_task->getWritingFile());
+                $writing_task->setWritingFile(null);
+            }
+            $this->repos->writingTask()->save($writing_task);
+        }
+    }
+
+    /** @inheritDoc */
+    public function addWritingFile(WritingTask $task, string $file): void
+    {
+        if ($file === $task->getWritingFile()) {
+            return;
+        }
+
+        $persisting_file = $this->persistFile($file);
+
+        $this->removeWritingFiles([$task]);
+
+        $task->setWritingFile($persisting_file);
+        $this->repos->writingTask()->save($task);
+    }
+
+    /** @inheritDoc */
+    public function addCorrectionFile(WritingTask $task, string $file): void
+    {
+        if ($file === $task->getCorrectionFile()) {
+            return;
+        }
+
+        $persisting_file = $this->persistFile($file);
+
+        $this->removeCorrectionFiles([$task]);
+
+        $task->setCorrectionFile($persisting_file);
+        $this->repos->writingTask()->save($task);
+    }
+
+    private function persistFile(string $file): string
+    {
+        $stream = $this->storage->getFileStream($file);
+        $id = $this->storage->saveFile(
+            $stream,
+            $info ?? $this->storage->newInfo()
+                                   ->setMimeType('application/pdf')
+                                   ->setFileName('file.pdf')
+        )->getId();
+
+        return $id;
     }
 }

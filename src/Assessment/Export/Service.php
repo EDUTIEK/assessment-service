@@ -47,7 +47,17 @@ class Service implements FullService
         bool $anonymous,
         Disposition $disposition = Disposition::ATTACHMENT
     ): bool {
-        if (count($writings) > 1) {
+        if(empty($writings)) {
+            return false;
+        }
+
+        $writings_prepared =
+            (!$anonymous)
+                ? count(array_filter($writings, fn (WritingTask $wt) => $this->storage->hasFile($wt->getWritingFile())))
+                : 0 ;
+        $writings_to_generate = count($writings) - $writings_prepared;
+
+        if ($writings_to_generate > 1) {
             $this->background_tasks->downloadWritings(
                 $writings,
                 $anonymous,
@@ -56,14 +66,24 @@ class Service implements FullService
             return true;
         }
 
-        $wt = reset($writings);
+        if(count($writings) > 1) {
+            $file_id = $this->pdf->createWritingZip($writings, $anonymous);
+            $file_info = $this->storage
+                ->newInfo()
+                ->setId($file_id)
+                ->setFileName($this->filenames->build(ExportType::WRITINGS, '.zip', null, null))
+                ->setDisposable(true);
 
-        $file_id = $this->pdf->createWritingPdf($wt->getTaskId(), $wt->getWriterId(), $anonymous);
-        $file_info = $this->storage->newInfo()
-            ->setId($file_id)
-            ->setFileName($this->filenames->build(ExportType::WRITING, '.pdf', $wt->getTaskId(), $wt->getWriterId()))
-            ->setMimeType('application/pdf')
-            ->setDisposable(true);
+        } else {
+            $wt = reset($writings);
+
+            $file_id = $this->pdf->createWritingPdf($wt, $anonymous);
+            $file_info = $this->storage->newInfo()
+                                       ->setId($file_id)
+                                       ->setFileName($this->filenames->build(ExportType::WRITING, '.pdf', $wt->getTaskId(), $wt->getWriterId()))
+                                       ->setMimeType('application/pdf')
+                                       ->setDisposable(true);
+        }
 
         $this->delivery->sendFile($file_id, $disposition, $file_info);
         return false;
@@ -78,7 +98,18 @@ class Service implements FullService
         bool $anonymous_corrector,
         Disposition $disposition = Disposition::ATTACHMENT
     ): bool {
-        if (count($writings) > 1) {
+        if(empty($writings)) {
+            return false;
+        }
+
+        $corrections_prepared =
+            (!$anonymous_writer && !$anonymous_corrector)
+                ? count(array_filter($writings, fn (WritingTask $wt) => $this->storage->hasFile($wt->getCorrectionFile())))
+                : 0 ;
+        $corrections_to_generate = count($writings) - $corrections_prepared;
+
+
+        if ($corrections_to_generate > 1) {
             $this->background_tasks->downloadCorrections(
                 $writings,
                 $anonymous_writer,
@@ -88,19 +119,28 @@ class Service implements FullService
             return true;
         }
 
-        $wt = reset($writings);
+       if(count($writings) > 1) {
+           $file_id = $this->pdf->createCorrectionZip($writings, $anonymous_writer, $anonymous_corrector);
+           $file_info = $this->storage
+               ->newInfo()
+               ->setId($file_id)
+               ->setFileName($this->filenames->build(ExportType::CORRECTIONS, '.zip', null, null))
+               ->setDisposable(true);
 
-        $file_id = $this->pdf->createCorrectionPdf(
-            $wt->getTaskId(),
-            $wt->getWriterId(),
-            $anonymous_writer,
-            $anonymous_corrector
-        );
-        $file_info = $this->storage->newInfo()
-            ->setId($file_id)
-            ->setFileName($this->filenames->build(ExportType::CORRECTION, '.pdf', $wt->getTaskId(), $wt->getWriterId()))
-            ->setMimeType('application/pdf')
-            ->setDisposable(true);
+       } else {
+           $wt = reset($writings);
+
+           $file_id = $this->pdf->createCorrectionPdf(
+               $wt,
+               $anonymous_writer,
+               $anonymous_corrector
+           );
+           $file_info = $this->storage->newInfo()
+                                      ->setId($file_id)
+                                      ->setFileName($this->filenames->build(ExportType::CORRECTION, '.pdf', $wt->getTaskId(), $wt->getWriterId()))
+                                      ->setMimeType('application/pdf')
+                                      ->setDisposable(true);
+       }
 
         $this->delivery->sendFile($file_id, $disposition, $file_info);
         return false;

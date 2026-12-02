@@ -57,7 +57,6 @@ use Edutiek\AssessmentService\Assessment\FileUsage\FileCleanupHandler;
 use Edutiek\AssessmentService\Assessment\Apps\AppStart;
 use Edutiek\AssessmentService\System\Config\Frontend;
 use Edutiek\AssessmentService\Assessment\PersonalDataExport;
-
 class Internal implements ComponentApi, ComponentApiFactory
 {
     private array $instances = [];
@@ -413,7 +412,7 @@ class Internal implements ComponentApi, ComponentApiFactory
             $context_id,
             $this->dependencies->repositories(),
             $this->orgaSettings($ass_id, $user_id)->get(),
-            $this->pdfSettings($ass_id)->get(),
+            $this->pdfSettings($ass_id, $user_id)->get(),
             $this->correctionSettings($ass_id, $user_id)->get(),
             $this->assessmentGrading($ass_id),
             $this->dependencies->taskApi()->taskManager($ass_id, $user_id),
@@ -449,7 +448,9 @@ class Internal implements ComponentApi, ComponentApiFactory
     {
         return $this->instances[ManagerService::class][$ass_id][$user_id] = new ManagerService(
             $ass_id,
+            $user_id,
             $this->dependencies->repositories(),
+            $this,
             $this->language($user_id),
             $this->dependencies->systemApi()->fileStorage(),
             $this->dependencies->taskApi()->taskManager($ass_id, $user_id)
@@ -506,7 +507,7 @@ class Internal implements ComponentApi, ComponentApiFactory
             $this,
             $this->writer($ass_id, $user_id),
             $this->dependencies->repositories(),
-            $this->pdfSettings($ass_id)->get(),
+            $this->pdfSettings($ass_id, $user_id)->get(),
             $this->dependencies->systemApi()->pdfProcessing(),
             $this->dependencies->systemApi()->config(),
             $this->dependencies->systemApi()->fileStorage(),
@@ -514,15 +515,17 @@ class Internal implements ComponentApi, ComponentApiFactory
             $this->dependencies->systemApi()->user(),
             $this->dependencies->taskApi()->taskManager($ass_id, $user_id),
             $this->properties($ass_id),
+            $this->writingTask($ass_id, $user_id),
             $this->correctionReport($ass_id, $user_id),
             $this->fileNameBuilder($ass_id, $user_id),
         );
     }
 
-    public function pdfSettings(int $ass_id): PdfSettingsService
+    public function pdfSettings(int $ass_id,  int $user_id): PdfSettingsService
     {
         return $this->instances[PdfSettingsService::class][$ass_id] = new PdfSettingsService(
             $ass_id,
+            $this->writingTask($ass_id, $user_id),
             $this->dependencies->repositories()
         );
     }
@@ -607,8 +610,10 @@ class Internal implements ComponentApi, ComponentApiFactory
     public function writingTask(int $ass_id, int $user_id): WritingTaskService
     {
         return  $this->instances[WritingTaskService::class][$ass_id][$user_id] = new WritingTaskService(
+            $ass_id,
             $this->dependencies->taskApi()->taskManager($ass_id, $user_id),
-            $this->writer($ass_id, $user_id)
+            $this->dependencies->systemApi()->fileStorage(),
+            $this->dependencies->repositories()
         );
     }
 

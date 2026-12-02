@@ -7,6 +7,7 @@ use Edutiek\AssessmentService\Assessment\Data\WritingTask;
 use Edutiek\AssessmentService\System\Data\Result;
 use Edutiek\AssessmentService\Task\Data\CorrectorSummary;
 use Edutiek\AssessmentService\Task\Data\CorrectorAssignment;
+use Edutiek\AssessmentService\Assessment\Data\WriterTaskKey;
 
 interface FullService extends ReadService
 {
@@ -28,7 +29,7 @@ interface FullService extends ReadService
 
     /**
      * Get a list process steps that can be removed by an administrator (in descending order)
-     * @param WritingTask[] $writing_tasks
+     * @param WriterTaskKey[] $writing_tasks
      * @return array<int, string> step value => step title (translated)
      */
     public function getRemovableStepsOptions(array $writing_tasks): array;

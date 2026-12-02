@@ -10,12 +10,16 @@ use Edutiek\AssessmentService\Assessment\TaskInterfaces\TaskManager;
 use Edutiek\AssessmentService\Assessment\TaskInterfaces\TaskType;
 use Edutiek\AssessmentService\System\Language\FullService as LanguageService;
 use Edutiek\AssessmentService\System\File\Storage as FileStorage;
+use Edutiek\AssessmentService\Assessment\WritingTask\FullService as WritingTaskService;
+use Edutiek\AssessmentService\Assessment\Api\Internal;
 
 readonly class Service implements FullService
 {
     public function __construct(
         private int $ass_id,
+        private int $user_id,
         private Repositories $repos,
+        private Internal $internal,
         private LanguageService $language,
         private FileStorage $storage,
         private TaskManager $tasks
@@ -83,7 +87,7 @@ readonly class Service implements FullService
         $this->repos->pdfConfig()->deleteByAssId($this->ass_id);
         $this->repos->token()->deleteByAssId($this->ass_id);
         $this->repos->writer()->deleteByAssId($this->ass_id);
-        $this->repos->writingTask()->deleteByAssId($this->ass_id);
+        $this->internal->writingTask($this->ass_id, $this->user_id)->removeAllWritingTasks();
         foreach ($this->repos->exportFile()->allByAssId($this->ass_id) as $file) {
             $this->storage->deleteFile($file->getFileId());
         }

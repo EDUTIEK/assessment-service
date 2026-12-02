@@ -6,6 +6,7 @@ use Edutiek\AssessmentService\Assessment\Data\Repositories;
 use Edutiek\AssessmentService\System\EventHandling\Event;
 use Edutiek\AssessmentService\System\EventHandling\Events\WriterRemoved;
 use Edutiek\AssessmentService\System\EventHandling\Handler;
+use Edutiek\AssessmentService\Assessment\WritingTask\FullService as WritingTaskService;
 
 /**
  * Handle the removal of a writer from an assessment
@@ -19,7 +20,8 @@ readonly class OnWriterRemoved implements Handler
     }
 
     public function __construct(
-        private Repositories $repos
+        private Repositories $repos,
+        private WritingTaskService $writing_task_service,
     ) {
     }
 
@@ -35,7 +37,7 @@ readonly class OnWriterRemoved implements Handler
         ) {
             $this->repos->alert()->delete($alert->getId());
         }
-        $this->repos->writingTask()->deleteByWriterId($event->getWriterId());
+        $this->writing_task_service->removeWritingTasksByWriterId($event->getWriterId());
         $this->repos->writerClient()->deleteByWriterId($event->getWriterId());
     }
 }

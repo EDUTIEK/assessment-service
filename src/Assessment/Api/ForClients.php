@@ -91,7 +91,7 @@ readonly class ForClients
 
     public function pdfSettings(): PdfSettingsFullService
     {
-        return $this->internal->pdfSettings($this->ass_id);
+        return $this->internal->pdfSettings($this->ass_id, $this->user_id);
     }
 
     public function permissions(int $context_id): PermissionsReadService

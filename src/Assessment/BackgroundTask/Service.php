@@ -89,12 +89,14 @@ readonly class Service implements ComponentManager, FullService
 
             case DownloadWritings::class:
                 return new DownloadWritings(
+                    $this->internal->writingTask($this->ass_id, $this->user_id),
                     $this->internal->pdfCreation($this->ass_id, $this->context_id, $this->user_id),
                     $this->storage
                 );
 
             case DownloadCorrections::class:
                 return new DownloadCorrections(
+                    $this->internal->writingTask($this->ass_id, $this->user_id),
                     $this->internal->pdfCreation($this->ass_id, $this->context_id, $this->user_id),
                     $this->storage
                 );

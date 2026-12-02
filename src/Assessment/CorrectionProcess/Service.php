@@ -43,12 +43,11 @@ readonly class Service implements FullService
     public function resetStatus(Writer $writer, CorrectionStatus $status)
     {
         if ($writer->getCorrectionStatus() !== $status) {
-            $writer->setCorrectionStatus($status);
-            $writer->setCorrectionStatusChanged(new DateTimeImmutable());
-            $writer->setCorrectionStatusChangedBy($this->user_id);
+            $this->writer_service->changeCorrectionStatus($writer, $status, $this->user_id);
             $writer->setFinalizedFromStatus(null);
             $writer->setFinalPoints(null);
             $writer->setFinalGradeLevelId(null);
+            //TODO: Check if this also can also be moved to changeCorrectionStatus
             $this->repos->writer()->save($writer);
         }
     }

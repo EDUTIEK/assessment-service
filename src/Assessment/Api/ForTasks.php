@@ -61,7 +61,7 @@ readonly class ForTasks
 
     public function pdfSettings(): PdfSettingsFullService
     {
-        return $this->internal->pdfSettings($this->ass_id);
+        return $this->internal->pdfSettings($this->ass_id, $this->user_id);
     }
 
     public function properties(): PropertiesReadService

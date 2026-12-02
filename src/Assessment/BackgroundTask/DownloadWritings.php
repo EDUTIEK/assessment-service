@@ -8,10 +8,13 @@ use Edutiek\AssessmentService\System\BackgroundTask\ComponentJob;
 use Edutiek\AssessmentService\System\File\Storage as Storage;
 use Edutiek\AssessmentService\Assessment\PdfCreation\FullService as PdfCreation;
 use Edutiek\AssessmentService\Assessment\Data\WritingTask;
+use Edutiek\AssessmentService\Assessment\Data\WriterTaskKey;
+use Edutiek\AssessmentService\Assessment\WritingTask\FullService as WritingTaskService;
 
 readonly class DownloadWritings implements ComponentJob
 {
     public function __construct(
+        private WritingTaskService $writing_task,
         private PdfCreation $pdf_creation,
         private Storage $storage
     ) {
@@ -33,10 +36,12 @@ readonly class DownloadWritings implements ComponentJob
         $anonymous_writer = (bool) $args[1];
         $filename = (string) $args[2];
 
-        $writings = [];
+        $keys = [];
         foreach ($ids as $pair) {
-            $writings[] = new WritingTask($pair[0], $pair[1]);
+            $keys[] = new WriterTaskKey($pair[0], $pair[1]);
         }
+
+        $writings = $this->writing_task->getByKeys($keys);
 
         $id = $this->pdf_creation->createWritingZip($writings, $anonymous_writer);
         $this->storage->updateFileInfo(
