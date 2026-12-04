@@ -283,7 +283,7 @@ readonly class Service implements ReadService, FullService
     {
         $this->checkScope($writer);
         $constraintResult = $this->canChangeWritingStatus($writer->getId());
-        if (!$constraintResult->isOk()) {
+        if ($constraintResult->isBlocked()) {
             return $constraintResult->toSimpleResult();
         }
 
@@ -304,7 +304,7 @@ readonly class Service implements ReadService, FullService
     {
         $this->checkScope($writer);
         $constraintResult = $this->canChangeWritingStatus($writer->getId());
-        if (!$constraintResult->isOk()) {
+        if ($constraintResult->isBlocked()) {
             return $constraintResult->toSimpleResult();
         }
 
