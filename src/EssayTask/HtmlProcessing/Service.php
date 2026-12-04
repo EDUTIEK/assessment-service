@@ -201,22 +201,26 @@ class Service implements FullService
         $list_marks = $info->getMarks();
         $mark = reset($list_marks);
 
-        switch ($mark?->getShape()) {
-            case CorrectionMark::SHAPE_TEXT_UNDERLINE:
-                return 'border-bottom: 2px solid ' .  $color . ';';
+        if ($mark) {
+            switch ($mark?->getShape()) {
+                case CorrectionMark::SHAPE_TEXT_UNDERLINE:
+                    return 'border-bottom: 2px solid ' .  $color . ';';
 
-            case CorrectionMark::SHAPE_TEXT_WAVE:
-                return $this->getWaveUnderlineStyle($color);
+                case CorrectionMark::SHAPE_TEXT_WAVE:
+                    return $this->getWaveUnderlineStyle($color);
 
-            case CorrectionMark::SHAPE_TEXT_VLINE:
-                // Drawn by .xlas-vline::after in correction.css. The custom property
-                // carries the color; dompdf has no other way to pass it to the pseudo element.
-                return '--xlas-vline: ' . $color . ';';
+                case CorrectionMark::SHAPE_TEXT_VLINE:
+                    // Drawn by .xlas-vline::after in correction.css. The custom property
+                    // carries the color; dompdf has no other way to pass it to the pseudo element.
+                    return '--xlas-vline: ' . $color . ';';
 
-            case CorrectionMark::SHAPE_TEXT_MARKER:
-            default:
-                return 'background-color: ' . $color . ';';
+                case CorrectionMark::SHAPE_TEXT_MARKER:
+                default:
+                    return 'background-color: ' . $color . ';';
+            }
         }
+
+        return 'background-color: ' . $color . ';';
     }
 
     /**
