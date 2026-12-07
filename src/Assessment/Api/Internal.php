@@ -58,6 +58,9 @@ use Edutiek\AssessmentService\Assessment\FileUsage\FileCleanupHandler;
 use Edutiek\AssessmentService\Assessment\Apps\AppStart;
 use Edutiek\AssessmentService\System\Config\Frontend;
 use Edutiek\AssessmentService\Assessment\PersonalDataExport;
+use Edutiek\AssessmentService\Assessment\Apps\ExceptionHandler;
+use Edutiek\AssessmentService\System\Rest\RestException;
+use Psr\Http\Message\ServerRequestInterface;
 
 class Internal implements ComponentApi, ComponentApiFactory
 {
@@ -328,18 +331,35 @@ class Internal implements ComponentApi, ComponentApiFactory
     {
         $app = AppFactory::create();
         $app->addRoutingMiddleware();
-        $app->addErrorMiddleware(
-            true,
-            true,
-            true,
-            $this->dependencies->systemApi()->log()
-        );
+
+        $app->addErrorMiddleware(false, false, false)
+            ->setDefaultErrorHandler($this->slimErrorHandler(...));
+
         $app->setBasePath(parse_url(
             $this->dependencies->systemApi()->config()->getSetup()->getBackendUrl(),
             PHP_URL_PATH
         ));
         return $app;
     }
+
+    private function slimErrorHandler(
+        ServerRequestInterface $request,
+        \Throwable $exception,
+        bool $displayErrorDetails,
+        bool $logErrors,
+        bool $logErrorDetails
+    ) {
+        $helper = $this->dependencies->systemApi()->restHelper();
+        $log = $this->dependencies->systemApi()->log();
+
+        if ($exception instanceof RestException) {
+            $helper->sendPlainResponse($exception->getCode(), $exception->getMessage());
+        } else {
+            $log->error($exception->getMessage() . "\n" . $exception->getTraceAsString());
+            $helper->sendPlainResponse(RestException::INTERNAL_SERVER_ERROR);
+        }
+    }
+
 
     public function writerBridge(int $ass_id, int $context_id, int $user_id): ?AppBridge
     {
