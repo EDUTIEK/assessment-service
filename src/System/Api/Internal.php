@@ -160,6 +160,7 @@ class Internal
             $this->dependencies->tokenRepo(),
             $this->config(),
             $this->user(),
+            $this->language(0, __DIR__ . '/../Languages/'),
             $this->dependencies->restContext()
         );
     }

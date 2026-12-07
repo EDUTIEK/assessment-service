@@ -7,6 +7,7 @@ namespace Edutiek\AssessmentService\System\Rest;
 use Edutiek\AssessmentService\System\Data\TokenRepo;
 use Edutiek\AssessmentService\System\Config\ReadService as ConfigReadService;
 use Edutiek\AssessmentService\System\User\ReadService as UserReadService;
+use Edutiek\AssessmentService\System\Language\ReadService as Language;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
 use Edutiek\AssessmentService\System\Data\Token;
@@ -20,6 +21,7 @@ class Service implements RestHelper
         private readonly TokenRepo $repo,
         private readonly ConfigReadService $config,
         private readonly UserReadService $users,
+        private readonly Language $lang,
         private readonly RestContext $context
     ) {
     }
@@ -59,20 +61,20 @@ class Service implements RestHelper
         if (count($auth) == 1 && preg_match('/Bearer\s(\S+)/', reset($auth), $matches)) {
             $this->token = $this->repo->oneByToken($matches[1]);
         } else {
-            throw new RestException('invalid authentication header', RestException::UNAUTHORIZED);
+            throw new RestException($this->lang->txt('rest_invalid_header'), RestException::UNAUTHORIZED);
         }
 
         if ($this->token === null) {
-            throw new RestException('token is not found', RestException::UNAUTHORIZED);
+            throw new RestException($this->lang->txt('rest_token_not_found'), RestException::UNAUTHORIZED);
         }
         if (!$this->token->isValid()) {
-            throw new RestException('token is expired', RestException::UNAUTHORIZED);
+            throw new RestException($this->lang->txt('rest_token_invalid'), RestException::UNAUTHORIZED);
         }
         if ($this->config->getConfig()->getSimulateOffline()) {
-            throw new RestException('offline mode', RestException::SERVICE_UNAVAILABLE);
+            throw new RestException($this->lang->txt('rest_offline_mode'), RestException::SERVICE_UNAVAILABLE);
         }
         if ($this->users->getLoginByUserId($this->token->getUserId()) == '') {
-            throw new RestException('user not found', RestException::NOT_FOUND);
+            throw new RestException($this->lang->txt('rest_user_not_found'), RestException::NOT_FOUND);
         }
 
         $this->repo->save($this->token->setNewValidity());

@@ -42,4 +42,9 @@ Wenn das Formular nicht bereits angezeigt wird, können Sie es über den folgend
     'password_change_sending_failed' => 'Der Code zur Passwort-Änderung konnte nicht versendet werden. Bitte kontaktieren Sie die technische Betreuung.',
     'password_change_existing_wrong' => 'Das bisherige Passwort ist falsch.',
     'password_change_existing_equal' => 'Das neue Passwort entspricht dem bisherigen.',
+    'rest_invalid_header' => 'Es wurden keine gültigen Authentifizierungs-Informationen übertragen.',
+    'rest_token_not_found' => 'Der übergebene Zugriffsschlüssel wurde nicht gefunden.',
+    'rest_token_invalid' => 'Der übergebene Zugriffsschlüssel ist abgelaufen.',
+    'rest_offline_mode' => 'Der Service ist offline geschaltet.',
+    'rest_user_not_found' => 'Das Benutzer-Konto wurde nicht gefunden.'
 ];
