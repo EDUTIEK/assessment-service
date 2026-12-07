@@ -113,6 +113,7 @@ class Internal implements ComponentApi, ComponentApiFactory
         return $this->instances[AppService::class] ??= new AppService(
             $this->dependencies->systemApi()->config(),
             $this->dependencies->systemApi()->restHelper(),
+            $this->dependencies->systemApi()->log(),
             $this
         );
     }

@@ -12,6 +12,7 @@ use Edutiek\AssessmentService\System\Rest\RestHandler;
 use Edutiek\AssessmentService\System\Rest\RestException;
 use Edutiek\AssessmentService\System\Rest\RestHelper;
 use Edutiek\AssessmentService\Assessment\Api\ApiException;
+use Psr\Log\LoggerInterface;
 
 class Service implements OpenService, RestHandler
 {
@@ -23,6 +24,7 @@ class Service implements OpenService, RestHandler
     public function __construct(
         private readonly ConfigService $config,
         private readonly RestHelper $rest,
+        private readonly LoggerInterface $log,
         private readonly Internal $internal
     ) {
     }
@@ -117,10 +119,8 @@ class Service implements OpenService, RestHandler
         } catch (RestException $e) {
             $this->rest->sendPlainResponse($e->getCode(), $e->getMessage());
         } catch (Throwable $e) {
-            $this->rest->sendPlainResponse(
-                RestException::INTERNAL_SERVER_ERROR,
-                $e->getMessage() . "\n" . $e->getTraceAsString()
-            );
+            $this->log->error($e->getMessage() . "\n" . $e->getTraceAsString());
+            $this->rest->sendPlainResponse(RestException::INTERNAL_SERVER_ERROR);
         }
         exit;
     }
