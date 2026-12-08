@@ -42,6 +42,7 @@ use Edutiek\AssessmentService\System\Data\FileInfo;
 use Edutiek\AssessmentService\Task\Data\CorrectorSnippetPurpose;
 use Edutiek\AssessmentService\System\Data\Result;
 use Edutiek\AssessmentService\Task\Data\CorrectorTemplate;
+use Edutiek\AssessmentService\System\Rest\RestException;
 
 class CorrectorBridge implements AppCorrectorBridge
 {
@@ -107,6 +108,9 @@ class CorrectorBridge implements AppCorrectorBridge
 
     public function getData(bool $for_update): array
     {
+        // debug: simulate failures
+        // throw new RestException('Test', 500);
+
         $data = [];
 
         $data['Settings'] = $this->entity->arrayToPrimitives([
@@ -466,6 +470,10 @@ class CorrectorBridge implements AppCorrectorBridge
 
     public function applyChanges(string $type, array $changes): array
     {
+        // debug: simulate failures
+        // throw new RestException('Test', 500);
+        // return array_map(fn(ChangeRequest $change) => $change->toResponse(false, 'test'), $changes);
+
         if ($this->corrector !== null) {
             switch ($type) {
                 case self::CHANGE_TYPE_COMMENT:
