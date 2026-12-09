@@ -40,6 +40,7 @@ class AppStart implements RestHandler
 
     public function handle(): never
     {
+        $this->app->put('/corrector/start/alive', [$this, 'alive']);
         $this->app->post('/corrector/start/login', [$this, 'login']);
         $this->app->put('/corrector/start/logout', [$this, 'logout']);
         $this->app->put('/corrector/start/agreement', [$this,'setAgreement']);
@@ -69,6 +70,15 @@ class AppStart implements RestHandler
         if ($check_agreement && !$this->auth->hasAcceptedAgreement($this->user_id)) {
             throw new RestException('user has not accepted the agreement', RestException::UNAUTHORIZED);
         }
+    }
+
+    /**
+     * Handle an alive message
+     */
+    public function alive(Request $request, Response $response, array $args): Response
+    {
+        $this->prepare($request, true, true);
+        $this->rest->sendPlainResponse(StatusCodeInterface::STATUS_OK, '');
     }
 
     /**
