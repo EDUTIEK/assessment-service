@@ -88,6 +88,15 @@ class AppStart implements RestHandler
     {
         $data = [];
 
+        // check if an old token was found
+        // this indicates that the login just refreshes an expired toked
+        try {
+            $this->rest->authenticate();
+        }
+        catch(RestException $e) {
+        }
+        $token_found = $this->rest->getToken() !== null;
+
         $body = $request->getParsedBody();
         $login = $body['login'] ?? '';
         $password = $body['password'] ?? '';
@@ -106,7 +115,8 @@ class AppStart implements RestHandler
             'full_name' => $user_data->getFullname(false),
             'agreement' => $this->auth->getAgreement($this->user_id),
             'accepted' => $this->auth->hasAcceptedAgreement($this->user_id),
-            'change_password' => $this->auth->isPasswordChangeNeeded($this->user_id)
+            'change_password' => $this->auth->isPasswordChangeNeeded($this->user_id),
+            'refreshed' => $token_found
         ];
 
         $this->rest->createToken($this->user_id);
