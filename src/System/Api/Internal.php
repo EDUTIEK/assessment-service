@@ -39,6 +39,7 @@ use Edutiek\AssessmentService\System\Transform\Service as TransformService;
 use Edutiek\AssessmentService\System\User\Service as UserService;
 use Edutiek\AssessmentService\System\HtmlProcessing\Service as HtmlProcessingService;
 use Edutiek\AssessmentService\System\Rest\Service as RestHelperService;
+use Edutiek\AssessmentService\System\EventHandling\SystemObserver;
 
 class Internal
 {
@@ -175,6 +176,13 @@ class Internal
             $this->config()->getPathToGhostscript(),
             $this->config()->getPathToPdfTk(),
             $this->config()->getSetup()->getAbsoluteTempPath(),
+        );
+    }
+
+    public function systemObserver(): SystemObserver
+    {
+        return $this->instances[SystemObserver::class] ??= new SystemObserver(
+            $this->dependencies
         );
     }
 

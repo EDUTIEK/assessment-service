@@ -24,21 +24,29 @@ class Factory
     }
 
     /**
-     * Get the API for constraint handling
-     * @param ProviderFactory[] $provider_factories
+     * Get the API for event handling
      */
-    public function forConstraints(array $provider_factories): ForConstraints
+    public function forEvents(): ForEvents
     {
-        return $this->instances[ForConstraints::class] ??= new ForConstraints($provider_factories);
+        return $this->instances[ForEvents::class] ??= new ForEvents($this->internal());
     }
 
     /**
-     * Get the API for event handling
+     * Get the API for constraint collection
+     * @param ProviderFactory[] $provider_factories
+     */
+    public function constraintCollectors(array $provider_factories): ConstraintCollectors
+    {
+        return $this->instances[ConstraintCollectors::class] ??= new ConstraintCollectors($provider_factories);
+    }
+
+    /**
+     * Get the API for event dispatching
      * @param ObserverFactory[] $observer_factories
      */
-    public function forEvents(array $observer_factories): ForEvents
+    public function eventDispatchers(array $observer_factories): EventDispatchers
     {
-        return $this->instances[ForEvents::class] ??= new ForEvents($observer_factories);
+        return $this->instances[EventDispatchers::class] ??= new EventDispatchers($observer_factories);
     }
 
     /**

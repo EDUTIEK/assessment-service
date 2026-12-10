@@ -9,7 +9,7 @@ use Edutiek\AssessmentService\System\ConstraintHandling\CollectorFactory;
 use Edutiek\AssessmentService\System\ConstraintHandling\CommonCollector;
 use Edutiek\AssessmentService\System\ConstraintHandling\ProviderFactory;
 
-class ForConstraints implements CollectorFactory
+class ConstraintCollectors implements CollectorFactory
 {
     private array $instances = [];
 
