@@ -88,12 +88,11 @@ class AppStart implements RestHandler
     {
         $data = [];
 
-        // check if an old token was found
-        // this indicates that the login just refreshes an expired toked
+        // check if the provided token was found
+        // this indicates that the token just expired but no other login happened
         try {
             $this->rest->authenticate();
-        }
-        catch(RestException $e) {
+        } catch (RestException $e) {
         }
         $token_found = $this->rest->getToken() !== null;
 

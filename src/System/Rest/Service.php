@@ -12,6 +12,8 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
 use Edutiek\AssessmentService\System\Data\Token;
 use Fig\Http\Message\StatusCodeInterface;
+use DateTimeImmutable;
+use DateTimeInterface;
 
 class Service implements RestHelper
 {
@@ -28,7 +30,8 @@ class Service implements RestHelper
 
     public function createToken(int $user_id): Token
     {
-        $this->token = $this->repo->new($user_id);
+        $this->repo->deleteByUserId($user_id);
+        $this->token = $this->repo->new($user_id, $this->config->getSetup()->getSessionExpire());
         return $this->token;
     }
 
@@ -77,7 +80,6 @@ class Service implements RestHelper
             throw new RestException($this->lang->txt('rest_user_not_found'), RestException::NOT_FOUND);
         }
 
-        $this->repo->save($this->token->setNewValidity());
         $this->context->initUser($this->token->getUserId());
         $this->context->setAlive($this->token->getUserId());
 
@@ -108,25 +110,39 @@ class Service implements RestHelper
 
     public function setJsonResponse(Response $response, int $status, $data = []): Response
     {
+        $this->updateToken();
         foreach ($this->getCommonHeaders() as $name => $value) {
             $response = $response->withHeader($name, $value);
         }
-        $response = $response
-            ->withHeader('X-Server-Time', (string) time())
-            ->withStatus($status);
-
-        if ($this->token !== null) {
-            $response = $response->withHeader('X-Access-Token', $this->token->getToken());
-        }
-
+        $response = $response->withStatus($status);
         $response->getBody()->write(json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE));
         return $response;
     }
 
     public function sendPlainResponse(int $status_code, string $body = ''): never
     {
+        $this->updateToken();
         $this->context->sendResponse($status_code, $body, $this->getCommonHeaders());
     }
+
+    /**
+     * Update the token that is resend to the app
+     * - must be done before getCommonHeaders() when a response is sent from this service
+     * - must not be done when a response is sent without getCommonHeaders(), e.g. files
+     */
+    private function updateToken()
+    {
+        if ($this->token) {
+            $expire = $this->config->getSetup()->getSessionExpire();
+            if ($this->token->shouldRenew($expire)) {
+                $this->token->renew($expire);
+            } else {
+                $this->token->refresh($expire);
+            }
+            $this->repo->save($this->token);
+        }
+    }
+
 
     private function getCommonHeaders(): array
     {
@@ -136,6 +152,8 @@ class Service implements RestHelper
         'Access-Control-Allow-Headers' => 'Authorization, Content-Type',
         'Access-Control-Allow-Methods' => 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Expose-Headers' => 'X-Access-Token, X-Server-Time',
+        'X-Access-Token' => $this->token?->getToken() ?? '',
+        'X-Server-Time' => (string) time(),
         ];
     }
 }

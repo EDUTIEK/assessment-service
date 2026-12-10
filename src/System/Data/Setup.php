@@ -73,4 +73,10 @@ abstract readonly class Setup
      * Get if a cron job is active
      */
     abstract public function isCronJobActive(CronJobId $job_id): bool;
+
+    /**
+     * Get the time in seconds when an idle session expires
+     * null means no expiration
+     */
+    abstract public function getSessionExpire(): ?int;
 }

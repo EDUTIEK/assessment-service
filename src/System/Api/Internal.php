@@ -156,7 +156,7 @@ class Internal
 
     public function restHelper(): RestHelperService
     {
-        return $this->instances[RestHelperService::class] ?? new RestHelperService(
+        return $this->instances[RestHelperService::class] ??= new RestHelperService(
             $this->dependencies->tokenRepo(),
             $this->config(),
             $this->user(),

@@ -13,6 +13,7 @@ use Edutiek\AssessmentService\System\Rest\RestException;
 use Edutiek\AssessmentService\System\Rest\RestHelper;
 use Edutiek\AssessmentService\Assessment\Api\ApiException;
 use Psr\Log\LoggerInterface;
+use Fig\Http\Message\StatusCodeInterface;
 
 class Service implements OpenService, RestHandler
 {
@@ -100,6 +101,7 @@ class Service implements OpenService, RestHandler
             // Request is for the AppStart handler (no params required)
             if (($parts[2] ?? '') == 'start') {
                 $this->getAppStart()->handle();
+                exit;
             }
 
             // Other requests need authentication and assessment params
