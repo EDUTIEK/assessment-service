@@ -37,6 +37,7 @@ readonly class Service implements FullService
             return null;
         }
 
+        $this->auth_handler->handleSuccessfulLogin($user_id);
         return $user_id;
     }
 

@@ -22,6 +22,11 @@ interface AuthHandler
     public function changePassword(int $user_id, string $password): Result;
 
     /**
+     * Handle a successful login attempt
+     */
+    public function handleSuccessfulLogin(int $user_id): void;
+
+    /**
      * Handle a failed login attempt
      * This may deactivate a user
      */
