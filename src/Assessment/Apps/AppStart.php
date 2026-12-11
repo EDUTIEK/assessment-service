@@ -94,7 +94,6 @@ class AppStart implements RestHandler
             $this->rest->authenticate();
         } catch (RestException $e) {
         }
-        $token_found = $this->rest->getToken() !== null;
 
         $body = $request->getParsedBody();
         $login = $body['login'] ?? '';
@@ -115,7 +114,7 @@ class AppStart implements RestHandler
             'agreement' => $this->auth->getAgreement($this->user_id),
             'accepted' => $this->auth->hasAcceptedAgreement($this->user_id),
             'change_password' => $this->auth->isPasswordChangeNeeded($this->user_id),
-            'refreshed' => $token_found
+            'refreshed' => $this->rest->getTokenFound()
         ];
 
         $this->rest->createToken($this->user_id);

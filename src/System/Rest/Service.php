@@ -18,6 +18,7 @@ use DateTimeInterface;
 class Service implements RestHelper
 {
     private ?Token $token = null;
+    private $token_found = false;
 
     public function __construct(
         private readonly TokenRepo $repo,
@@ -40,6 +41,11 @@ class Service implements RestHelper
         return $this->token;
     }
 
+    public function getTokenFound(): bool
+    {
+        return $this->token_found;
+    }
+
     public function deleteToken(): void
     {
         if ($this->token !== null) {
@@ -59,13 +65,12 @@ class Service implements RestHelper
 
     public function authenticate(): int
     {
-        // check this before token is loaded, to prevent a renewing of the token
+        // check this before token is loaded, to prevent token being renewed when response is sent
         if ($this->config->getConfig()->getSimulateOffline()) {
             throw new RestException($this->lang->txt('rest_offline_mode'), RestException::SERVICE_UNAVAILABLE);
         }
 
         $auth = $this->context->getHeaders()['Authorization'] ?? [];
-
         if (count($auth) == 1 && preg_match('/Bearer\s(\S+)/', reset($auth), $matches)) {
             $this->token = $this->repo->oneByToken($matches[1]);
         } else {
@@ -75,10 +80,18 @@ class Service implements RestHelper
         if ($this->token === null) {
             throw new RestException($this->lang->txt('rest_token_not_found'), RestException::UNAUTHORIZED);
         }
+
+        // this is used to distinct an expired token from a token that was changed by a different client
+        $this->token_found = true;
+
         if (!$this->token->isValid()) {
+            // prevent token being renewed when response is sent
+            $this->token = null;
             throw new RestException($this->lang->txt('rest_token_invalid'), RestException::UNAUTHORIZED);
         }
         if ($this->users->getLoginByUserId($this->token->getUserId()) == '') {
+            // prevent token being renewed when response is sent
+            $this->token = null;
             throw new RestException($this->lang->txt('rest_user_not_found'), RestException::NOT_FOUND);
         }
 

@@ -21,6 +21,12 @@ interface RestHelper
     public function getToken(): ?Token;
 
     /**
+     * The provided token was found in authentication
+     * It may have been expired but was not replaced by a different client
+     */
+    public function getTokenFound(): bool;
+
+    /**
      * Delete the current authentication token
      */
     public function deleteToken(): void;
