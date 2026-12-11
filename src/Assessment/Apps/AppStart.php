@@ -40,7 +40,7 @@ class AppStart implements RestHandler
 
     public function handle(): never
     {
-        $this->app->put('/corrector/start/alive', [$this, 'alive']);
+        $this->app->get('/corrector/start/alive', [$this, 'alive']);
         $this->app->post('/corrector/start/login', [$this, 'login']);
         $this->app->put('/corrector/start/logout', [$this, 'logout']);
         $this->app->put('/corrector/start/agreement', [$this,'setAgreement']);
