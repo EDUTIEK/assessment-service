@@ -59,6 +59,11 @@ class Service implements RestHelper
 
     public function authenticate(): int
     {
+        // check this before token is loaded, to prevent a renewing of the token
+        if ($this->config->getConfig()->getSimulateOffline()) {
+            throw new RestException($this->lang->txt('rest_offline_mode'), RestException::SERVICE_UNAVAILABLE);
+        }
+
         $auth = $this->context->getHeaders()['Authorization'] ?? [];
 
         if (count($auth) == 1 && preg_match('/Bearer\s(\S+)/', reset($auth), $matches)) {
@@ -72,9 +77,6 @@ class Service implements RestHelper
         }
         if (!$this->token->isValid()) {
             throw new RestException($this->lang->txt('rest_token_invalid'), RestException::UNAUTHORIZED);
-        }
-        if ($this->config->getConfig()->getSimulateOffline()) {
-            throw new RestException($this->lang->txt('rest_offline_mode'), RestException::SERVICE_UNAVAILABLE);
         }
         if ($this->users->getLoginByUserId($this->token->getUserId()) == '') {
             throw new RestException($this->lang->txt('rest_user_not_found'), RestException::NOT_FOUND);
