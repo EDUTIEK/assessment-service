@@ -41,6 +41,7 @@ class Service implements FullService
 
             $essay = $this->essays->oneByWriterIdAndTaskId($writer_id, $task->getId());
             if ($essay) {
+                $hash = '';
                 $before = '';
                 $toc = '';
                 $steps = $this->repos->writingStep()->allByEssayId($essay->getId());
@@ -65,7 +66,17 @@ class Service implements FullService
                         $toc .= " - Full<br>\n";
                     }
 
-                    $html = $nav . '<hr>' . $this->getWritingDiffHtml($before, $step);
+                    if (!$step->getIsDelta()) {
+                        $html = $nav . '<hr>' . $step->getContent();
+                        $hash = $step->getHashAfter();
+                    } elseif ($step->getHashBefore() == $hash) {
+                        $html = $nav . '<hr>' . $this->getWritingDiffHtml($before, $step);
+                        $hash = $step->getHashAfter();
+                    } else {
+                        $nav .= " ERROR: Delta can't be applied!";
+                        $html = $nav . '<hr>' . $step->getContent();
+                        $hash = '';
+                    }
 
                     $zip->addFromString($task_dir . '/' . $filename, $html);
 

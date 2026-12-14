@@ -254,27 +254,20 @@ class WriterBridge implements AppBridge
 
                 ], $step, WritingStep::class);
 
+                // always save the step data to enable a later analysis
+                $step_repo->create($step);
+
                 $currentText = $essay->getWrittenText();
                 $currentHash = $essay->getRawTextHash();
 
-                // check if step can be added
-                // fault tolerance if a former put was partially applied or the response to the app was lost
-                // then this list may include steps that are already saved
-                // exclude these steps because they will corrupt the sequence
-                // later steps may fit again
-                if ((string) $step->getHashBefore() !== $currentHash) {
-                    if ($step->getIsDelta()) {
-                        // don't add a delta step that can't be applied
-                        // step may already be saved, so a later new step may fit
-                        return($change->toResponse(true));
-                    } elseif ($step_repo->hasByEssayIdAndHashAfter($essay->getId(), (string) $step->getHashAfter())) {
-                        // the same full save should not be saved twice
-                        // note: hash_after is salted by timestamp and is unique
-                        return($change->toResponse(true));
-                    }
-                }
-
                 if ($step->getIsDelta()) {
+                    // check if a delta step can modify the essay text, otherwise ignore it
+                    // next full save will update the essay text
+                    if ($step->getHashBefore() !== $currentHash) {
+                        $responses[] = $change->toResponse(true);
+                        continue;
+                    }
+
                     $patches = $dmp->patch_fromText($step->getContent());
                     $result = $dmp->patch_apply($patches, $currentText);
                     $currentText = $result[0];
@@ -282,8 +275,6 @@ class WriterBridge implements AppBridge
                     $currentText = $step->getContent();
                 }
                 $currentHash = $step->getHashAfter();
-
-                $step_repo->create($step);
 
                 $essay
                     ->setWrittenText($currentText)
