@@ -266,11 +266,15 @@ class WriterBridge implements AppBridge
                     if ($step->getIsDelta()) {
                         // don't add a delta step that can't be applied
                         // step may already be saved, so a later new step may fit
-                        return($change->toResponse(true));
+                        //return($change->toResponse(true));
+                         $responses[] = $change->toResponse(true);
+                         continue;
                     } elseif ($step_repo->hasByEssayIdAndHashAfter($essay->getId(), (string) $step->getHashAfter())) {
                         // the same full save should not be saved twice
                         // note: hash_after is salted by timestamp and is unique
-                        return($change->toResponse(true));
+                        //return($change->toResponse(true));
+                          $responses[] = $change->toResponse(true);
+                          continue;
                     }
                 }
 
