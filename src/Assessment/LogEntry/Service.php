@@ -39,12 +39,26 @@ class Service implements FullService
         return "«" . $user_data?->getListname(true) . "»" ?? $this->lang->txt('unknown');
     }
 
+    public function isActive(Type $type): bool
+    {
+        return match($type) {
+            TYPE::CORRECTION_REMOVE_AUTHORIZATION,
+            TYPE::CORRECTION_REMOVE_OWN_AUTHORIZATION => false,
+            default => true
+        };
+    }
+
     public function addEntry(
         Type $type,
         ?MentionUser $subject_mention,
         ?MentionUser $object_mention = null,
         ?string $note = null
     ): void {
+
+        if (!$this->isActive($type)) {
+            return;
+        }
+
         $timestamp = new \DateTimeImmutable('now');
         $category = $type->getCategory();
 
@@ -89,7 +103,7 @@ class Service implements FullService
         ];
 
         $entries = [];
-        foreach ($this->repos->logEntry()->allByAssId($this->ass_id) as $entry) {
+        foreach ($this->all() as $entry) {
             $entries[$this->format->date($entry->getTimestamp(), true) . ' log' . $entry->getId()] = $entry;
         }
         foreach ($this->repos->alert()->allByAssId($this->ass_id) as $entry) {

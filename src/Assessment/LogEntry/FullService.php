@@ -7,7 +7,10 @@ use Edutiek\AssessmentService\System\Spreadsheet\ExportType;
 
 interface FullService extends TasksService
 {
-    /** @return LogEntry[] */
+    /**
+     * Get all log entries
+     * @return LogEntry[]
+     */
     public function all(): array;
 
     /**
