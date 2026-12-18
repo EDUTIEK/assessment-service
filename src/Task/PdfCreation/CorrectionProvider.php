@@ -193,7 +193,7 @@ readonly class CorrectionProvider implements PdfPartProvider
                 + ($this->pdf_processing->count($summary->getSummaryPdf()) ?? 0)
             );
 
-            $pdf2 = $this->renderContent(null, null, [$summary->getPoints()], $options);
+            $pdf2 = $this->renderContent(null, null, [$summary->getPoints()], $options, $corrector_name);
 
             $joined = $this->pdf_processing->join([$pdf1, $summary->getSummaryPdf(), $pdf2]);
             return $joined;
