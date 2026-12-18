@@ -12,6 +12,8 @@ abstract class CorrectorPrefs implements TaskEntity
     abstract public function setEssayPageZoom(float $essay_page_zoom): self;
     abstract public function getEssayTextZoom(): float;
     abstract public function setEssayTextZoom(float $essay_text_zoom): self;
+    abstract public function getSummaryShowParagraphs(): bool;
+    abstract public function setSummaryShowParagraphs(bool $summary_show_paragraphs): self;
     abstract public function getSummaryTextZoom(): float;
     abstract public function setSummaryTextZoom(float $summary_text_zoom): self;
     abstract public function getDefaultShape(): ?string;

@@ -221,6 +221,7 @@ class CorrectorBridge implements AppCorrectorBridge
             'essay_page_zoom' => $preferences->getEssayPageZoom(),
             'essay_text_zoom' => $preferences->getEssayTextZoom(),
             'summary_text_zoom' => $preferences->getSummaryTextZoom(),
+            'summary_show_paragraphs' => $preferences->getSummaryShowParagraphs(),
             'default_shape' => $preferences->getDefaultShape(),
             'display_labels' => $preferences->getDisplayLabels(),
             'select_words' => $preferences->getSelectWords(),
@@ -228,7 +229,6 @@ class CorrectorBridge implements AppCorrectorBridge
             'filter_grading_status' => $preferences->getFilterGradingStatus(),
             'filter_other_status' => $preferences->getFilterOtherStatus(),
             'filter_correction_status' => $preferences->getFilterCorrectionStatus(),
-
         ]);
 
         $data['Snippets'] = $this->snippets_service->json($this->corrector?->getId() ?? 0);
@@ -770,6 +770,7 @@ class CorrectorBridge implements AppCorrectorBridge
             'essay_page_zoom' => $data['essay_page_zoom'] ?? null,
             'essay_text_zoom' => $data['essay_text_zoom'] ?? null,
             'summary_text_zoom' => $data['summary_text_zoom'] ?? null,
+            'summary_show_paragraphs' => $data['summary_show_paragraphs'] ?? false,
             'default_shape' => $data['default_shape'] ?? null,
             'display_labels' => $data['display_labels'] ?? false,
             'select_words' => $data['select_words'] ?? false,
