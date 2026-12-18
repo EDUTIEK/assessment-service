@@ -69,8 +69,8 @@ readonly class Service implements \Edutiek\AssessmentService\Assessment\TaskInte
     {
         // clone the task independent writing and correction settings once for an assessment
         if ($this->repos->writingSettings()->one($new_ass_id) === null) {
-            $this->repos->writingSettings()->save($this->repos->writingSettings()->one($this->ass_id)
-                ->setAssId($new_ass_id));
+            $settings = $this->repos->writingSettings()->one($this->ass_id) ?? $this->repos->writingSettings()->new();
+            $this->repos->writingSettings()->save($settings->setAssId($new_ass_id));
         }
     }
 }
