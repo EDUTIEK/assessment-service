@@ -164,7 +164,7 @@ readonly class ResultsExport
         }
 
         $title = $this->filenames->build(DataExportType::RESULTS, '');
-        return $this->spreadsheets->dataToFile($header, $rows, ExportType::CSV, $title);
+        return $this->spreadsheets->dataToFile($header, $rows, ExportType::JUSTA, $title);
     }
 
     private function createJustaExport()
@@ -200,7 +200,7 @@ readonly class ResultsExport
                 'period' => $context->getParentTitle(),
                 'assessment' => $props->getTitle(),
                 'participant' => $user?->getFirstname(),
-                'points' => $this->sys_format->number($writer->getFinalPoints() ?? 0),
+                'points' => $this->justaNumber($writer->getFinalPoints()),
                 'status' => $writer->getImportedStatus(),
                 'id' => $stitch_user?->getMatriculation()
             ];
@@ -288,4 +288,13 @@ readonly class ResultsExport
         $title = $this->filenames->build(DataExportType::RESULTS, '');
         return $this->spreadsheets->dataToFile($header, $rows, ExportType::CSV, $title);
     }
+
+    private function justaNumber(?float $number): string
+    {
+        if ($number === null) {
+            return '';
+        }
+        return number_format($number, 2, ',', '');
+    }
+
 }

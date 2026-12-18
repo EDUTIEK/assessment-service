@@ -10,6 +10,7 @@ enum ExportType: string
 {
     case CSV = 'csv';
     case EXCEL = 'xlsx';
+    case JUSTA = 'justa';
 
 
     /**
@@ -18,7 +19,7 @@ enum ExportType: string
     public function extension(): string
     {
         return match($this) {
-            self::CSV => '.csv',
+            self::CSV, self::JUSTA => '.csv',
             self::EXCEL => '.xlsx'
         };
     }

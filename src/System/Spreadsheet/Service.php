@@ -113,6 +113,7 @@ readonly class Service implements FullService
 
         switch ($type) {
             case ExportType::CSV:
+            case ExportType::JUSTA:
                 $writer = new Csv($workbook);
                 $writer->setUseBOM(true);
                 $writer->setDelimiter(';');
