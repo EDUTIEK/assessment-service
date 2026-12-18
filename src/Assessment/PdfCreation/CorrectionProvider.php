@@ -145,7 +145,7 @@ readonly class CorrectionProvider implements PdfPartProvider
 
         $level = $this->assessment_grading->getGradLevelForPoints($writer->getFinalPoints());
         $data['result'] = [
-            'points' => $writer->getFinalPoints(),
+            'points' => $this->format->number($writer->getFinalPoints()),
             'grade' => $level?->getGrade(),
             'statement' => $level?->getStatement(),
             'code' => $level?->getCode(),
@@ -161,7 +161,7 @@ readonly class CorrectionProvider implements PdfPartProvider
                 $data['tasks'][] = [
                     'title' => $task->getTitle(),
                     'weight' => $task->getWeight(),
-                    'points' => $grading ? $grading->getPoints() : null,
+                    'points' => $grading ? $this->format->number($grading->getPoints()) : null,
                 ];
             }
         }
@@ -199,7 +199,7 @@ readonly class CorrectionProvider implements PdfPartProvider
                     'login' => $user?->getLogin(),
                     'matriculation' => $user?->getMatriculation(),
                     'email' => $user?->getEmail(),
-                    'points' => $show_grading ? $grading->getPoints() : null,
+                    'points' => $show_grading ? $this->format->number($grading->getPoints()) : null,
                     'grade' => $show_grading ? $level?->getGrade() : null,
                     'statement' => $show_grading ? $level?->getStatement() : null,
                 ];
