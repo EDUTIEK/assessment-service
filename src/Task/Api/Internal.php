@@ -236,7 +236,8 @@ class Internal implements RatingCriterionServiceFactory
             $this->dependencies->assessmentApi($ass_id, $user_id)->writer(),
             $this->dependencies->assessmentApi($ass_id, $user_id)->corrector(),
             $this->dependencies->assessmentApi($ass_id, $user_id)->assessmentGrading(),
-            $this->dependencies->repositories()
+            $this->dependencies->repositories(),
+            $this->dependencies->systemApi()->user()
         );
     }
 

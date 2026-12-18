@@ -22,6 +22,7 @@ use Edutiek\AssessmentService\Task\Data\CorrectorAssignment;
 use Edutiek\AssessmentService\Task\Data\CorrectorSummary;
 use Edutiek\AssessmentService\Task\Data\Repositories;
 use Edutiek\AssessmentService\System\Data\HeadlineScheme;
+use Edutiek\AssessmentService\System\User\ReadService as UsersService;
 use Edutiek\AssessmentService\Assessment\Data\CorrectionProcedure;
 use Edutiek\AssessmentService\Assessment\TaskInterfaces\GradingPosition;
 
@@ -49,7 +50,8 @@ readonly class CorrectionProvider implements PdfPartProvider
         private Writers $writers,
         private Correctors $correctors,
         private AssessmentGrading $grading,
-        private Repositories $repos
+        private Repositories $repos,
+        private UsersService $users
     ) {
     }
 
@@ -150,11 +152,11 @@ readonly class CorrectionProvider implements PdfPartProvider
                 case self::PART_CRITERIA:
                     return $this->renderCriteria($summary, $part_title, $is_own, $options);
                 case self::PART_SUMMARY:
-                    return $this->renderSummary($summary, $part_title, $is_own, $options);
+                    return $this->renderSummary($summary, $part_title, $is_own, $options, $anonymous_corrector);
                 case self::PART_REVISION:
                     switch ($this->assessment_settings->getProcedure()) {
                         case CorrectionProcedure::APPROXIMATION:
-                            return $this->renderApproximation($summary, $part_title, $is_own, $options);
+                            return $this->renderApproximation($summary, $part_title, $is_own, $options, $anonymous_corrector);
                         case CorrectionProcedure::CONSULTING:
                             $assignment1 = $assignments[GradingPosition::FIRST->value] ?? null;
                             if ($assignment1 !== null) {
@@ -169,10 +171,17 @@ readonly class CorrectionProvider implements PdfPartProvider
         return null;
     }
 
-    private function renderSummary(CorrectorSummary $summary, string $title, bool $is_own, Options $options): ?string
+    private function renderSummary(CorrectorSummary $summary, string $title, bool $is_own, Options $options, bool $anonymous_corrector): ?string
     {
         if (!$is_own && !$summary->isAuthorized()) {
             return null;
+        }
+
+        $corrector_name = '';
+        if (!$anonymous_corrector || $is_own) {
+            $corrector_name = $this->users->getUser(
+                $this->correctors->oneById($summary->getCorrectorId())?->getUserId() ?? 0
+            )?->getFullname(false);
         }
 
         if ($summary->hasPdf()) {
@@ -193,16 +202,24 @@ readonly class CorrectionProvider implements PdfPartProvider
                 $title,
                 $summary->getSummaryText(),
                 [$summary->getPoints()],
-                $options
+                $options,
+                $corrector_name
             );
         }
 
         return $pdf;
     }
 
-    private function renderApproximation(CorrectorSummary $summary, string $title, bool $is_own, Options $options): ?string
+    private function renderApproximation(CorrectorSummary $summary, string $title, bool $is_own, Options $options, bool $anonymous_corrector): ?string
     {
         $writer = $this->writers->oneByWriterId($summary->getWriterId());
+
+        $corrector_name = '';
+        if (!$anonymous_corrector || $is_own) {
+            $corrector_name = $this->users->getUser(
+                $this->correctors->oneById($summary->getCorrectorId())?->getUserId() ?? 0
+            )?->getFullname(false);
+        }
 
         if ($summary->isRevised() || $writer?->isRevisionNeeded() && $is_own) {
 
@@ -210,7 +227,8 @@ readonly class CorrectionProvider implements PdfPartProvider
                 $title,
                 $summary->getRevisionText(),
                 [$summary->getRevisionPoints()],
-                $options
+                $options,
+                $corrector_name
             );
         }
         return null;
@@ -350,7 +368,7 @@ readonly class CorrectionProvider implements PdfPartProvider
     /**
      * @param array<float|null> $points
      */
-    private function renderContent(?string $title, ?string $content, array $points, Options $options): ?string
+    private function renderContent(?string $title, ?string $content, array $points, Options $options, string $corrector_name = ''): ?string
     {
         $data_points = [];
         foreach ($points as $position => $value) {
@@ -362,6 +380,7 @@ readonly class CorrectionProvider implements PdfPartProvider
                     'points' => $value,
                     'grade' => $level?->getGrade(),
                     'statement' => $level?->getStatement(),
+                    'corrector_name' => $corrector_name
                 ];
             }
         }

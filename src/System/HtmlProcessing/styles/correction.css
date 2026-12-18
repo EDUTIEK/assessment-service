@@ -35,6 +35,14 @@ Specific styles for the correction output
     padding-right: 5mm;
 }
 
+.xlas-corrector-name {
+    width: 100%;
+    text-align: right;
+    font-family: sans-serif;
+    font-size: 1rem;
+    margin-top: 1rem;
+}
+
 .xlas-correction h2 {
     font-size: 1rem;
     font-weight: normal;
